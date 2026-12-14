@@ -2,6 +2,7 @@ module LineMessaging
   class ApiError < Error
     RETRYABLE_NON_DELIVERY_STATUSES = [401].freeze #: ::Array[::Integer]
     PERMANENT_REJECTION_STATUSES = [400, 403, 404, 405, 410, 413, 415, 422].freeze #: ::Array[::Integer]
+    UNREACHABLE_STATUSES = [403, 404].freeze #: ::Array[::Integer]
     QUOTA_LIMIT = /monthly limit/i #: ::Regexp
 
     attr_reader :raw_body, :response
@@ -57,6 +58,12 @@ module LineMessaging
     # @rbs () -> bool
     def duplicate_retry_key?
       status == 409
+    end
+
+    # LINE returns 403/404 when the bot was removed from a group/room or blocked by a user.
+    # @rbs () -> bool
+    def target_unreachable?
+      UNREACHABLE_STATUSES.include?(status)
     end
 
     # @rbs () -> bool

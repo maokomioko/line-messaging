@@ -1,3 +1,3 @@
 module LineMessaging
-  VERSION = '0.1.0'.freeze #: ::String
+  VERSION = '0.2.0'.freeze #: ::String
 end

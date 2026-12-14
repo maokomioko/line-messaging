@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0] - 2026-12-14
+
+### Added
+
+- `LineMessaging::Webhooks::Event` structured reader for LINE webhook events (accepts string- or symbol-keyed hashes;
+  exposes `chat_id`, `direct?`/`group?`/`room?`, `active?`/`standby?`, `occurred_at`, `quoted_message_id`,
+  `quote_token`, `self_mentioned?`, `postback_data`, `postback_params`, `postback_time`).
+- `LineMessaging::PostbackData.encode` / `.decode` with LINE's 300-byte postback data limit enforcement.
+- `LineMessaging::ApiError#target_unreachable?` for HTTP `403`/`404` permanent target rejections.
+- `LineMessaging::UI.truncate`, `LineMessaging::UI::Flex.grid`, wire limit constants (`MAX_ALT_TEXT`, `MAX_TEXT`,
+  `Actions::MAX_POSTBACK_DATA_BYTES`, `Actions::MAX_DISPLAY_TEXT`, `Actions::MAX_BUTTON_LABEL`, `QuickReply::MAX_LABEL`),
+  and client-side validation in `UI.flex`, `UI::Actions.postback` and `UI::Actions.datetime_picker`.
+
 ## [0.1.0] - 2026-12-14
 
 First version of `line-messaging-client` for the LINE Messaging API.

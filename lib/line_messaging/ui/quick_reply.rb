@@ -2,6 +2,7 @@ module LineMessaging
   module UI
     module QuickReply
       MAX_ITEMS = 13 #: ::Integer
+      MAX_LABEL = 20 #: ::Integer
 
       # @rbs (action: ::Hash[::Symbol | ::String, untyped], ?image_url: ::String?) -> ::Hash[::Symbol, untyped]
       def self.item(action:, image_url: nil)

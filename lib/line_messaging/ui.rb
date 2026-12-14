@@ -1,7 +1,15 @@
 module LineMessaging
   module UI
+    MAX_ALT_TEXT = 400 #: ::Integer
+    MAX_TEXT = 5_000 #: ::Integer
     CAMEL_KEY = %r{\A[a-z][^_/]*\z} #: ::Regexp
     private_constant :CAMEL_KEY
+
+    # Collapses whitespace and truncates a string to fit LINE character limits.
+    # @rbs (untyped text, ::Integer limit, ?omission: ::String) -> ::String
+    def self.truncate(text, limit, omission: '…')
+      text.to_s.squish.truncate(limit, omission:)
+    end
 
     # Recursively compacts nil hash values and converts snake_case keys to LINE's lowerCamelCase keys.
     # @rbs (::Hash[::Symbol | ::String, untyped] attrs) -> ::Hash[::Symbol, untyped]
@@ -21,6 +29,9 @@ module LineMessaging
 
     # @rbs (alt_text: ::String, contents: ::Hash[::Symbol | ::String, untyped], ?quick_reply: ::Hash[::Symbol | ::String, untyped]?, ?sender: ::Hash[::Symbol | ::String, untyped]?) -> ::Hash[::Symbol, untyped]
     def self.flex(alt_text:, contents:, quick_reply: nil, sender: nil)
+      raise ArgumentError, 'alt_text: required' if alt_text.blank?
+      raise ArgumentError, 'alt_text: max_400' if alt_text.length > MAX_ALT_TEXT
+
       wire_hash(type: 'flex', alt_text:, contents:, quick_reply:, sender:)
     end
 

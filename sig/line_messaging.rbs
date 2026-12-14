@@ -67,6 +67,7 @@ module LineMessaging
   class ApiError < Error
     RETRYABLE_NON_DELIVERY_STATUSES: ::Array[::Integer]
     PERMANENT_REJECTION_STATUSES: ::Array[::Integer]
+    UNREACHABLE_STATUSES: ::Array[::Integer]
     QUOTA_LIMIT: ::Regexp
 
     attr_reader raw_body: untyped
@@ -82,6 +83,7 @@ module LineMessaging
     def quota_exceeded?: () -> bool
     def rate_limited?: () -> bool
     def duplicate_retry_key?: () -> bool
+    def target_unreachable?: () -> bool
     def retryable_non_delivery?: () -> bool
     def permanent_rejection?: () -> bool
     def transient?: () -> bool
@@ -124,7 +126,18 @@ module LineMessaging
     def call!: (*untyped, **untyped) -> untyped
   end
 
+  module PostbackData
+    MAX_BYTES: ::Integer
+
+    def self.encode: (hash_input params) -> ::String
+    def self.decode: (::String? raw) -> ::Hash[::String, ::String]?
+  end
+
   module UI
+    MAX_ALT_TEXT: ::Integer
+    MAX_TEXT: ::Integer
+
+    def self.truncate: (untyped text, ::Integer limit, ?omission: ::String) -> ::String
     def self.wire_hash: (hash_input attrs) -> wire_hash
     def self.text: (::String text, ?quick_reply: hash_input?, ?sender: hash_input?, ?quote_token: ::String?) -> wire_hash
     def self.flex: (alt_text: ::String, contents: hash_input, ?quick_reply: hash_input?, ?sender: hash_input?) -> wire_hash
@@ -135,6 +148,9 @@ module LineMessaging
 
     module Actions
       DATETIME_MODES: ::Array[::String]
+      MAX_POSTBACK_DATA_BYTES: ::Integer
+      MAX_DISPLAY_TEXT: ::Integer
+      MAX_BUTTON_LABEL: ::Integer
 
       def self.postback: (data: ::String, ?label: ::String?, ?display_text: ::String?, ?input_option: ::String?, ?fill_in_text: ::String?) -> wire_hash
       def self.message: (label: ::String, text: ::String) -> wire_hash
@@ -149,6 +165,7 @@ module LineMessaging
 
     module QuickReply
       MAX_ITEMS: ::Integer
+      MAX_LABEL: ::Integer
 
       def self.item: (action: hash_input, ?image_url: ::String?) -> wire_hash
       def self.build: (*(hash_input | ::Array[hash_input]) items) -> wire_hash
@@ -166,6 +183,7 @@ module LineMessaging
       def self.separator: (?margin: ::String?, ?color: ::String?) -> wire_hash
       def self.filler: (?flex: ::Integer?) -> wire_hash
       def self.icon: (::String url, **untyped attrs) -> wire_hash
+      def self.grid: (::Array[hash_input] items, ?columns: ::Integer, ?spacing: ::String, **untyped attrs) -> ::Array[wire_hash]
       def self.span: (::String text, **untyped attrs) -> wire_hash
     end
   end
@@ -447,6 +465,44 @@ module LineMessaging
     RACK_HEADER: ::String
 
     def self.signature: (body: ::String, secret: ::String) -> ::String
+
+    class Event
+      SOURCE_USER: ::String
+      SOURCE_GROUP: ::String
+      SOURCE_ROOM: ::String
+
+      attr_reader raw: ::Hash[::String, untyped]
+
+      def initialize: (hash_input raw) -> void
+
+      def type: () -> ::String?
+      def mode: () -> ::String?
+      def standby?: () -> bool
+      def active?: () -> bool
+      def webhook_event_id: () -> ::String?
+      def redelivery?: () -> bool
+      def timestamp_ms: () -> ::Integer?
+      def occurred_at: () -> ::Time?
+      def source_type: () -> ::String?
+      def user_id: () -> ::String?
+      def group_id: () -> ::String?
+      def room_id: () -> ::String?
+      def chat_id: () -> ::String?
+      def direct?: () -> bool
+      def group?: () -> bool
+      def room?: () -> bool
+      def reply_token: () -> ::String?
+      def mark_as_read_token: () -> ::String?
+      def postback_data: () -> ::String?
+      def postback_params: () -> ::Hash[::String, untyped]
+      def postback_time: () -> ::String?
+      def message_id: () -> ::String?
+      def message_type: () -> ::String?
+      def message_text: () -> ::String?
+      def quote_token: () -> ::String?
+      def quoted_message_id: () -> ::String?
+      def self_mentioned?: () -> bool
+    end
 
     class Verify
       def call: (headers: untyped, body: ::String) -> ::Dry::Monads::Result[bool]

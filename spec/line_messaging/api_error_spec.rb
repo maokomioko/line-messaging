@@ -55,8 +55,9 @@ RSpec.describe LineMessaging::ApiError do
     server_error = build_error(status: 500, body: {})
     duplicate = build_error(status: 409, body: { message: 'The request has already been accepted.' })
 
-    expect(unauthorized).to have_attributes(retryable_non_delivery?: true, transient?: true, fatal: false)
-    expect(forbidden).to have_attributes(permanent_rejection?: true, retryable_non_delivery?: false, transient?: false, fatal: true)
+    expect(unauthorized).to have_attributes(retryable_non_delivery?: true, transient?: true, target_unreachable?: false, fatal: false)
+    expect(forbidden).to have_attributes(permanent_rejection?: true, target_unreachable?: true, retryable_non_delivery?: false, transient?: false, fatal: true)
+    expect(build_error(status: 404, body: { message: 'Not found' }).target_unreachable?).to be(true)
     expect(timeout).to have_attributes(transient?: true, fatal: false, message: '408')
     expect(server_error).to have_attributes(transient?: true, fatal: false, message: '500')
     expect(duplicate).to have_attributes(

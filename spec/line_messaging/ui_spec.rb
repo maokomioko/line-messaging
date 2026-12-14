@@ -119,10 +119,22 @@ RSpec.describe LineMessaging::UI do
       )
     end
 
-    it 'refuses an unknown datetime_picker mode' do
+    it 'refuses an unknown datetime_picker mode and enforces postback byte/length limits' do
       expect { described_class.datetime_picker(label: 'Pick', data: 'd', mode: 'week') }.to raise_error(
         LineMessaging::ArgumentError,
         'mode: invalid'
+      )
+      expect { described_class.postback(label: 'Empty', data: '') }.to raise_error(
+        LineMessaging::ArgumentError,
+        'data: required'
+      )
+      expect { described_class.postback(label: 'Too big', data: 'a' * 301) }.to raise_error(
+        LineMessaging::ArgumentError,
+        'data: max_300_bytes'
+      )
+      expect { described_class.postback(label: 'Long', data: 'ok=1', display_text: 'x' * 301) }.to raise_error(
+        LineMessaging::ArgumentError,
+        'display_text: max_300'
       )
     end
   end
@@ -203,6 +215,22 @@ RSpec.describe LineMessaging::UI do
       expect { described_class.text }.to raise_error(LineMessaging::ArgumentError, 'text: required')
       expect { described_class.carousel([]) }.to raise_error(LineMessaging::ArgumentError, 'contents: empty')
       expect { described_class.carousel(Array.new(13, bubble)) }.to raise_error(LineMessaging::ArgumentError, 'contents: max_12')
+      expect { LineMessaging::UI.flex(alt_text: '', contents: bubble) }.to raise_error(LineMessaging::ArgumentError, 'alt_text: required')
+      expect { LineMessaging::UI.flex(alt_text: 'a' * 401, contents: bubble) }.to raise_error(LineMessaging::ArgumentError, 'alt_text: max_400')
+    end
+
+    it 'truncates text and arranges Flex items into equal-width grid rows with fillers' do
+      expect(LineMessaging::UI.truncate("  hello   world\nagain ", 12)).to eq('hello world…')
+
+      buttons = %w[A B C].map do |label|
+        described_class.button(action: LineMessaging::UI::Actions.postback(label:, data: "v=#{label}"), flex: 1)
+      end
+      rows = described_class.grid(buttons, columns: 2, spacing: 'sm')
+
+      expect(rows.size).to eq(2)
+      expect(rows.first[:contents].size).to eq(2)
+      expect(rows.last[:contents].last).to eq(type: 'filler', flex: 1)
+      expect { described_class.grid(buttons, columns: 0) }.to raise_error(LineMessaging::ArgumentError, 'columns: positive')
     end
   end
 end

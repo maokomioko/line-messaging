@@ -54,6 +54,19 @@ module LineMessaging
         UI.wire_hash(**attrs, type: 'icon', url:)
       end
 
+      # Arranges Flex components in equal-width horizontal rows, padding an incomplete last row with fillers.
+      # @rbs (::Array[::Hash[::Symbol | ::String, untyped]] items, ?columns: ::Integer, ?spacing: ::String, **untyped attrs) -> ::Array[::Hash[::Symbol, untyped]]
+      def self.grid(items, columns: 2, spacing: 'sm', **attrs)
+        raise ArgumentError, 'columns: positive' unless columns.positive?
+
+        items.each_slice(columns).map do |row|
+          padded = row.map { |item| UI.wire_hash(item) }
+          (columns - padded.size).times { padded << filler(flex: 1) }
+
+          box(layout: 'horizontal', spacing:, contents: padded, **attrs)
+        end
+      end
+
       # @rbs (::String text, **untyped attrs) -> ::Hash[::Symbol, untyped]
       def self.span(text, **attrs)
         UI.wire_hash(**attrs, type: 'span', text:)
