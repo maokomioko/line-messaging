@@ -1,0 +1,49 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://api.line.me/v2/bot/richmenu/alias/list
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      User-Agent:
+      - Faraday v2.15.1
+      Authorization:
+      - Bearer [LINE_ACCESS_TOKEN]
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Server:
+      - legy
+      Cache-Control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      Content-Type:
+      - application/json
+      Date:
+      - Thu, 03 Dec 2026 06:54:18 GMT
+      Expires:
+      - '0'
+      Pragma:
+      - no-cache
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - DENY
+      X-Line-Request-Id:
+      - e7454ddc-3ee8-4d62-b949-bb1d142dcacf
+      X-Xss-Protection:
+      - '0'
+      Content-Length:
+      - '14'
+    body:
+      encoding: UTF-8
+      string: '{"aliases":[]}'
+  recorded_at: Thu, 03 Dec 2026 06:54:18 GMT
+recorded_with: VCR 6.4.1
