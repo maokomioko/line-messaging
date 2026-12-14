@@ -1,0 +1,55 @@
+#!/usr/bin/env sh
+# Enforce the "<type>: <area> - <lowercase summary>" commit format.
+# Message validation runs in commit-msg because the message does not exist at pre-commit time.
+
+msg_file="$1"
+
+# Subject = first non-empty, non-comment line.
+subject=$(grep -vE '^[[:space:]]*#' "$msg_file" | sed '/^[[:space:]]*$/d' | head -n1)
+
+# Allow git's own generated messages untouched.
+case "$subject" in
+  "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|hotfix|chore|dev|devops|misc|refactor|docs'
+
+fail() {
+  printf '\n\033[31m✗ Invalid commit message\033[0m\n\n'
+  printf '  %s\n\n' "$subject"
+  printf '  → %s\n' "$1"
+  printf '\nExpected:  <type>: <area> - <lowercase summary>\n'
+  printf 'Types:     %s\n' "$(echo "$types" | tr '|' ' ')"
+  printf '\nExamples:\n'
+  printf '  feat: billing - charge scheduled invoices\n'
+  printf '  fix: catalog - prevent stale price flash\n'
+  printf '  chore: docker - upgrade bun to 1.4.5\n'
+  printf '  dev: typescript migration            (area optional for repo-wide changes)\n'
+  printf '\nRules: subject only, no body, no trailing period, no tool attribution trailers.\n'
+  printf 'Bypass once with: git commit --no-verify\n\n'
+  exit 1
+}
+
+# Rule 1: must start with an allowed type followed by ": ".
+if ! echo "$subject" | grep -qE "^($types): .+"; then
+  fail 'Must start with a valid type, e.g. "fix: ...".'
+fi
+
+# Rule 2: summary after "<type>: " starts lowercase.
+desc=$(echo "$subject" | sed -E "s/^($types): //")
+if echo "$desc" | grep -qE '^[A-Z]'; then
+  fail 'Summary must start lowercase.'
+fi
+
+# Rule 3: no trailing period on the subject line.
+case "$subject" in
+  *.) fail 'Do not end the subject line with a period.' ;;
+esac
+
+# Rule 4: subject-only commits (no non-comment body lines or tool attribution trailers).
+non_comment_lines=$(grep -vE '^[[:space:]]*#' "$msg_file" | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')
+if [ "$non_comment_lines" -gt 1 ]; then
+  fail 'Keep commits subject-only (no body and no attribution trailers).'
+fi
+
+exit 0

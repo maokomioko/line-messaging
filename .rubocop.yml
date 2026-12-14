@@ -1,0 +1,72 @@
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  Exclude:
+    - vendor/**/*
+    - tmp/**/*
+    - spec/fixtures/**/*
+
+Layout/LineLength:
+  Max: 180
+  # Inline RBS signatures stay on one line however many keywords an operation takes.
+  AllowedPatterns:
+    - '^\s*# @rbs '
+
+# Operations take keyword arguments.
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+
+Layout/FirstArrayElementIndentation:
+  EnforcedStyle: consistent
+
+Style/Documentation:
+  Enabled: false
+
+# Inline RBS sigils (`#:`) are comments without a leading space.
+Layout/LeadingCommentSpace:
+  Enabled: false
+
+Metrics/AbcSize:
+  Max: 25
+
+Metrics/CyclomaticComplexity:
+  Max: 12
+
+Metrics/PerceivedComplexity:
+  Max: 12
+
+Style/Lambda:
+  Enabled: false
+
+RSpec/MultipleMemoizedHelpers:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  Enabled: false
+
+Style/ModuleFunction:
+  EnforcedStyle: extend_self
+
+Metrics/BlockLength:
+  Exclude:
+    - spec/**/*
+    - line-messaging-client.gemspec
+
+# The gem is named line-messaging-client, so Bundler requires lib/line-messaging-client.rb.
+Naming/FileName:
+  Exclude:
+    - lib/line-messaging-client.rb
+
+Metrics/MethodLength:
+  Max: 20
+
+RSpec/ExampleLength:
+  Enabled: false
+
+RSpec/MultipleExpectations:
+  Enabled: false
+
+RSpec/NestedGroups:
+  Max: 4
