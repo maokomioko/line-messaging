@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+
+root = File.expand_path('..', __dir__)
+$LOAD_PATH.unshift(File.join(root, 'lib'), File.join(root, 'script'))
+
+require 'line_messaging'
+require 'live/cli'
+
+exit(Live::CLI.new.run(ARGV))
