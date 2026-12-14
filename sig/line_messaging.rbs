@@ -1,0 +1,478 @@
+# Public API of the gem, mirroring the inline `# @rbs` annotations in lib/.
+# Shipped with the gem so host apps pick it up through `rbs collection`.
+module LineMessaging
+  VERSION: ::String
+
+  BASE_URL: ::String
+  DATA_BASE_URL: ::String
+  TIMEOUT: ::Integer
+  OPEN_TIMEOUT: ::Integer
+  RETRIES: ::Integer
+  RATE_LIMIT: ::Integer
+  RATE_INTERVAL: untyped
+  REQUEST_ID_HEADER: ::String
+  RETRY_KEY_HEADER: ::String
+  UUID_PATTERN: ::Regexp
+  RETRY_OPTIONS: wire_hash
+
+  type wire_hash = ::Hash[::Symbol, untyped]
+  type hash_input = ::Hash[::Symbol | ::String, untyped]
+
+  type binary_content = {
+    body: ::String,
+    content_type: ::String?,
+    content_length: ::Integer?
+  }
+
+  type webhook_payload = {
+    destination: ::String?,
+    events: ::Array[wire_hash]
+  }
+
+  def self.configure: () { (Config) -> void } -> void
+  def self.config: () -> Config
+  def self.with_config: (**untyped overrides) { () -> untyped } -> untyped
+
+  def self.connection: (?url: ::String, ?skip_auth: bool, ?timeout: ::Integer, ?open_timeout: ::Integer, ?retries: ::Integer, ?format: ::Symbol, ?adapter: untyped) -> untyped
+  def self.reset_connections!: () -> void
+  def self.do_request: (::Symbol | ::String request_method, ::String path, ?untyped params, ?url: ::String, ?query: wire_hash?, ?headers: ::Hash[::String, ::String]?, ?format: ::Symbol, ?retries: ::Integer, ?timeout: ::Integer, ?open_timeout: ::Integer) -> ::Dry::Monads::Result[untyped]
+  def self.do_data_request: (::Symbol | ::String request_method, ::String path, ?untyped body, ?headers: ::Hash[::String, ::String]?, ?retries: ::Integer, ?timeout: ::Integer, ?open_timeout: ::Integer) -> ::Dry::Monads::Result[untyped]
+  def self.last_request_id: () -> ::String?
+  def self.reset_request_id: () -> void
+  def self.token_slot_key: () -> ::String
+  def self.rate_limit_key: () -> ::Symbol
+  def self.retryable_read?: (::StandardError error) -> bool
+  def self.unapplied?: (::StandardError error) -> bool
+  def self.delivery_unknown?: (::StandardError error) -> bool
+  def self.auth_token: () -> ::String
+
+  class Error < ::StandardError
+    attr_reader fatal: bool
+
+    def initialize: (?::String? message, ?fatal: bool) -> void
+  end
+
+  class ArgumentError < Error
+  end
+
+  class ThrottledError < Error
+    attr_reader key: ::Symbol
+    attr_reader threshold: ::Integer
+    attr_reader interval: untyped
+    attr_reader retry_after: untyped
+
+    def initialize: (key: ::Symbol, threshold: ::Integer, interval: untyped, retry_after: untyped) -> void
+  end
+
+  class ApiError < Error
+    RETRYABLE_NON_DELIVERY_STATUSES: ::Array[::Integer]
+    PERMANENT_REJECTION_STATUSES: ::Array[::Integer]
+    QUOTA_LIMIT: ::Regexp
+
+    attr_reader raw_body: untyped
+    attr_reader response: untyped
+
+    def initialize: (untyped response) -> void
+
+    def status: () -> ::Integer
+    def request_id: () -> ::String?
+    def details: () -> ::Array[wire_hash]
+    def retry_after: () -> ::Integer?
+    def throttled?: () -> bool
+    def quota_exceeded?: () -> bool
+    def rate_limited?: () -> bool
+    def duplicate_retry_key?: () -> bool
+    def retryable_non_delivery?: () -> bool
+    def permanent_rejection?: () -> bool
+    def transient?: () -> bool
+  end
+
+  class Config
+    attr_accessor channel_id: ::String?
+    attr_accessor channel_secret: ::String?
+    attr_accessor channel_access_token: ::String?
+    attr_accessor token_store: untyped
+    attr_accessor rate_limiter: untyped
+    attr_accessor rate_limit: ::Integer?
+    attr_accessor rate_interval: untyped
+    attr_accessor base_url: ::String
+    attr_accessor data_base_url: ::String
+    attr_accessor timeout: ::Integer
+    attr_accessor open_timeout: ::Integer
+    attr_accessor retries: ::Integer
+    attr_accessor adapter: untyped
+  end
+
+  class MemoryTokenStore
+    class Token
+      attr_reader access_token: ::String
+      attr_reader expires_at: ::Time?
+
+      def initialize: (access_token: ::String, ?expires_at: ::Time?) -> void
+      def expired?: () -> bool
+    end
+
+    def read: (::String slot_key) -> Token?
+    def save: (slot_key: ::String, access_token: ::String, expires_at: ::Time) -> Token
+  end
+
+  class MemoryRateLimiter
+    def throttle!: (key: ::Symbol, threshold: ::Integer, interval: untyped) -> void
+  end
+
+  module Operation
+    def call!: (*untyped, **untyped) -> untyped
+  end
+
+  module UI
+    def self.wire_hash: (hash_input attrs) -> wire_hash
+    def self.text: (::String text, ?quick_reply: hash_input?, ?sender: hash_input?, ?quote_token: ::String?) -> wire_hash
+    def self.flex: (alt_text: ::String, contents: hash_input, ?quick_reply: hash_input?, ?sender: hash_input?) -> wire_hash
+    def self.image: (original_content_url: ::String, preview_image_url: ::String, ?quick_reply: hash_input?, ?sender: hash_input?) -> wire_hash
+    def self.location: (title: ::String, address: ::String, latitude: ::Float, longitude: ::Float, ?quick_reply: hash_input?, ?sender: hash_input?) -> wire_hash
+    def self.sticker: (package_id: ::String, sticker_id: ::String, ?quick_reply: hash_input?, ?sender: hash_input?, ?quote_token: ::String?) -> wire_hash
+    def self.sender: (?name: ::String?, ?icon_url: ::String?) -> wire_hash
+
+    module Actions
+      DATETIME_MODES: ::Array[::String]
+
+      def self.postback: (data: ::String, ?label: ::String?, ?display_text: ::String?, ?input_option: ::String?, ?fill_in_text: ::String?) -> wire_hash
+      def self.message: (label: ::String, text: ::String) -> wire_hash
+      def self.uri: (uri: ::String, ?label: ::String?, ?alt_uri: hash_input?) -> wire_hash
+      def self.datetime_picker: (data: ::String, mode: ::Symbol | ::String, ?label: ::String?, ?initial: ::String?, ?max: ::String?, ?min: ::String?) -> wire_hash
+      def self.camera: (label: ::String) -> wire_hash
+      def self.camera_roll: (label: ::String) -> wire_hash
+      def self.location: (label: ::String) -> wire_hash
+      def self.rich_menu_switch: (rich_menu_alias_id: ::String, data: ::String, ?label: ::String?) -> wire_hash
+      def self.clipboard: (clipboard_text: ::String, ?label: ::String?) -> wire_hash
+    end
+
+    module QuickReply
+      MAX_ITEMS: ::Integer
+
+      def self.item: (action: hash_input, ?image_url: ::String?) -> wire_hash
+      def self.build: (*(hash_input | ::Array[hash_input]) items) -> wire_hash
+    end
+
+    module Flex
+      MAX_CAROUSEL_BUBBLES: ::Integer
+
+      def self.bubble: (?body: hash_input?, ?header: hash_input?, ?hero: hash_input?, ?footer: hash_input?, ?styles: hash_input?, ?size: ::String?, ?direction: ::String?, ?action: hash_input?) -> wire_hash
+      def self.carousel: (*(hash_input | ::Array[hash_input]) bubbles) -> wire_hash
+      def self.box: (layout: ::String, contents: ::Array[hash_input], **untyped attrs) -> wire_hash
+      def self.text: (?::String? text, ?contents: ::Array[hash_input]?, **untyped attrs) -> wire_hash
+      def self.button: (action: hash_input, ?style: ::String?, ?color: ::String?, ?height: ::String?, **untyped attrs) -> wire_hash
+      def self.image: (::String url, **untyped attrs) -> wire_hash
+      def self.separator: (?margin: ::String?, ?color: ::String?) -> wire_hash
+      def self.filler: (?flex: ::Integer?) -> wire_hash
+      def self.icon: (::String url, **untyped attrs) -> wire_hash
+      def self.span: (::String text, **untyped attrs) -> wire_hash
+    end
+  end
+
+  module AccessTokens
+    module Stateless
+      class Create
+        def call: (?channel_id: ::String?, ?channel_secret: ::String?) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+
+    class Upsert
+      REFRESH_WINDOW: untyped
+
+      def call: (?force: bool) -> ::Dry::Monads::Result[untyped]
+      alias call! call
+    end
+  end
+
+  module Bot
+    class Show
+      def call: () -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+  end
+
+  module Chats
+    module Loading
+      class Start
+        VALID_SECONDS: ::Array[::Integer]
+
+        def call: (chat_id: ::String, ?loading_seconds: ::Integer) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+
+    class MarkAsRead
+      def call: (mark_as_read_token: ::String) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+  end
+
+  module Groups
+    class Leave
+      def call: (group_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    module Summary
+      class Show
+        def call: (group_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+
+    module Members
+      module Count
+        class Show
+          def call: (group_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+          alias call! call
+        end
+      end
+
+      module Profile
+        class Show
+          def call: (group_id: ::String, user_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+          alias call! call
+        end
+      end
+
+      module Ids
+        class Index
+          def call: (group_id: ::String, ?start: ::String?) -> ::Dry::Monads::Result[wire_hash]
+          alias call! call
+        end
+      end
+    end
+  end
+
+  module Messages
+    MAX_MESSAGES: ::Integer
+    MAX_MULTICAST_RECIPIENTS: ::Integer
+    VALIDATE_TYPES: ::Array[::String]
+
+    class Reply
+      def call: (reply_token: ::String, messages: ::Array[hash_input], ?notification_disabled: bool) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Push
+      def call: (to: ::String, messages: ::Array[hash_input], ?retry_key: ::String?, ?notification_disabled: bool) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Multicast
+      def call: (to: ::Array[::String], messages: ::Array[hash_input], ?retry_key: ::String?, ?notification_disabled: bool) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Broadcast
+      def call: (messages: ::Array[hash_input], ?retry_key: ::String?, ?notification_disabled: bool) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Validate
+      def call: (messages: ::Array[hash_input], ?type: ::Symbol | ::String) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    module Content
+      class Show
+        def call: (message_id: ::String) -> ::Dry::Monads::Result[binary_content]
+        alias call! call
+      end
+
+      module Preview
+        class Show
+          def call: (message_id: ::String) -> ::Dry::Monads::Result[binary_content]
+          alias call! call
+        end
+      end
+
+      module Transcoding
+        class Show
+          def call: (message_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+          alias call! call
+        end
+      end
+    end
+
+    module Quota
+      class Show
+        def call: () -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Consumption
+        def call: () -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+  end
+
+  module RichMenus
+    class Index
+      def call: () -> ::Dry::Monads::Result[::Array[wire_hash]]
+      alias call! call
+    end
+
+    class Show
+      def call: (rich_menu_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Create
+      def call: (attributes: hash_input) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Delete
+      def call: (rich_menu_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    class Validate
+      def call: (attributes: hash_input) -> ::Dry::Monads::Result[wire_hash]
+      alias call! call
+    end
+
+    module Image
+      CONTENT_TYPES: ::Array[::String]
+
+      class Upload
+        def call: (rich_menu_id: ::String, content: ::String, content_type: ::String) -> ::Dry::Monads::Result[bool]
+        alias call! call
+      end
+
+      class Show
+        def call: (rich_menu_id: ::String) -> ::Dry::Monads::Result[binary_content]
+        alias call! call
+      end
+    end
+
+    module Default
+      class Show
+        def call: () -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Set
+        def call: (rich_menu_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Delete
+        def call: () -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+
+    module Users
+      class Show
+        def call: (user_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Link
+        def call: (user_id: ::String, rich_menu_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Unlink
+        def call: (user_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class BulkLink
+        MAX_USERS: ::Integer
+
+        def call: (rich_menu_id: ::String, user_ids: ::Array[::String]) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class BulkUnlink
+        MAX_USERS: ::Integer
+
+        def call: (user_ids: ::Array[::String]) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+
+    module Aliases
+      class Index
+        def call: () -> ::Dry::Monads::Result[::Array[wire_hash]]
+        alias call! call
+      end
+
+      class Show
+        def call: (rich_menu_alias_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Create
+        def call: (rich_menu_alias_id: ::String, rich_menu_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Update
+        def call: (rich_menu_alias_id: ::String, rich_menu_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Delete
+        def call: (rich_menu_alias_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+  end
+
+  module Users
+    module Profile
+      class Show
+        def call: (user_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+
+    module LinkToken
+      class Create
+        def call: (user_id: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+  end
+
+  module Webhooks
+    HEADER: ::String
+    RACK_HEADER: ::String
+
+    def self.signature: (body: ::String, secret: ::String) -> ::String
+
+    class Verify
+      def call: (headers: untyped, body: ::String) -> ::Dry::Monads::Result[bool]
+      alias call! call
+    end
+
+    class Parse
+      def call: (headers: untyped, body: ::String) -> ::Dry::Monads::Result[webhook_payload]
+      alias call! call
+    end
+
+    module Endpoint
+      class Show
+        def call: () -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Update
+        def call: (endpoint: ::String) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+
+      class Test
+        def call: (?endpoint: ::String?) -> ::Dry::Monads::Result[wire_hash]
+        alias call! call
+      end
+    end
+  end
+end
