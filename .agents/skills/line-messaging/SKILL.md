@@ -11,9 +11,9 @@ notes endpoint-specific constraints; this file covers platform rules across oper
 ## Hosts
 
 - JSON API: `https://api.line.me/` (messages, rich menus, bot info, profiles, groups, webhooks, OAuth tokens).
-- Binary data API: `https://api-data.line.me/` (downloading user-sent media content and uploading/downloading rich menu
-  images). Non-2xx responses from `api-data.line.me` still return JSON error bodies, which `do_data_request` parses into
-  `LineMessaging::ApiError`.
+- `https://api-data.line.me/` serves binary media and rich menu images, but transcoding status is JSON.
+  Use `request` with `url: ::LineMessaging.config.data_base_url` for status. For binary transfers,
+  `do_data_request` passes non-2xx JSON error bodies to `LineMessaging::ApiError`.
 
 ## Tokens
 
@@ -23,6 +23,8 @@ notes endpoint-specific constraints; this file covers platform rules across oper
   `grant_type=client_credentials` (`application/x-www-form-urlencoded`). Valid for 15 minutes (`expires_in: 900`),
   unlimited concurrent tokens, cannot be revoked individually. `AccessTokens::Upsert` caches it in `config.token_store`
   and refreshes 2 minutes before expiry.
+- A 401 on an authenticated request with no long-lived token triggers one forced mint. If it succeeds, the
+  client repeats the original request once, including writes. Test both the replay and a failed mint.
 
 ## Messages, retries and quotas
 
@@ -35,8 +37,8 @@ notes endpoint-specific constraints; this file covers platform rules across oper
   payload with the same UUID prevents duplicate delivery. HTTP `409 Conflict` means LINE **already accepted** an earlier
   attempt with that retry key (`ApiError#duplicate_retry_key?` is true, and `unapplied?` / `delivery_unknown?` are false).
 - HTTP `429 Too Many Requests` is returned for both per-second rate limits (`ApiError#rate_limited?`) and monthly quota
-  exhaustion (`"You have reached your monthly limit."`, `ApiError#quota_exceeded?`). The client never auto-retries
-  `429` or `POST` requests.
+  exhaustion (`"You have reached your monthly limit."`, `ApiError#quota_exceeded?`). The client returns `429`
+  immediately. Network and 502/503/504 retries apply only to GETs, separate from the 401 recovery above.
 - `Messages::Validate` (`POST /v2/bot/message/validate/{reply,push,multicast,broadcast}`) validates Flex/Template/QuickReply
   JSON against LINE without delivering anything or consuming quota.
 
@@ -45,7 +47,9 @@ notes endpoint-specific constraints; this file covers platform rules across oper
 - Every webhook delivery is an HTTPS `POST` with `X-Line-Signature`: Base64 HMAC-SHA256 of the **raw unparsed request
   body** keyed by `channel_secret`. Always pass the raw request body string to `Webhooks::Verify` / `Webhooks::Parse`.
 - Respond `200 OK` within 2 seconds and process asynchronously.
-- Deduplicate on `event[:webhookEventId]`; retries set `event.dig(:deliveryContext, :isRedelivery) == true`.
+- Deduplicate on `event[:webhookEventId]`, not `isRedelivery`: the first delivery may have failed before storage.
+  `Webhooks::Event` accepts string or symbol keys after a job round trip. It reads an event, not its signature;
+  verify the raw delivery with `Webhooks::Parse` before enqueueing.
 - `Chats::Loading::Start` only works in 1-on-1 chats (`loadingSeconds` in `5..60` in increments of 5).
 - `Chats::MarkAsRead` requires Chat mode enabled in LINE Official Account Manager.
 

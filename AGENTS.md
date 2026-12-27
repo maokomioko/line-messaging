@@ -29,7 +29,8 @@ limiter via `LineMessaging.configure`. `README.md` is the public guide and holds
 
 - Test: `bundle exec rspec` (offline) or `bundle exec rake` (specs + RuboCop)
 - Lint: `bundle exec rubocop` (or `-A` to autocorrect — review every change)
-- RBS check: `bundle exec rbs -I sig validate` (or syntax check with `rbs parse sig/line_messaging.rbs`)
+- RBS check: with the `rbs` CLI installed separately (not in the Gemfile), use `rbs -I sig validate` or
+  `rbs parse sig/line_messaging.rbs` for syntax only.
 - Diff hygiene: `git diff --check`
 
 ## Coding style
@@ -39,14 +40,16 @@ limiter via `LineMessaging.configure`. `README.md` is the public guide and holds
   values and `Success(...)`, including after `argument!` guards in two-line operations.
 - Operations: `LineMessaging::<Resource>::<Action>`, `include LineMessaging::Operation`, `def call(...)`, validate
   arguments up front with `argument!` before any network call, invoke with a fresh instance (`Op.new.call(...)`).
-- Use `request(...)` for `api.line.me` JSON endpoints and `data_request(...)` for `api-data.line.me` binary endpoints.
+- Use `request(...)` for JSON, including media transcoding status (`url: ::LineMessaging.config.data_base_url`).
+  Use `data_request(...)` for binary transfers or `download(path)` for the body and content metadata.
 - Anchor top-level RBS names with `::`.
-- Read `.agents/skills/line-messaging/SKILL.md` before changing endpoints, webhooks, token handling, UI builders, or
-  recording cassettes.
+- Read the [LINE skill](.agents/skills/line-messaging/SKILL.md) before changing endpoints, webhooks, token
+  handling or UI builders, making live calls or recording cassettes.
 
 ## Testing & live calls
 
 - Confirm first before making live LINE API calls, changing the webhook URL, or sending messages to any chat.
+  Check the [live CLI side effects](README.md#live-testing-against-a-real-line-official-account) before `bin/live`.
 - Mirror the source tree: `spec/line_messaging/<resource>/<action>_spec.rb`.
 - Unit specs stub LINE with `stub_line` / `stub_line_data` and assert requests with `a_line_request` /
   `a_line_data_request`.
