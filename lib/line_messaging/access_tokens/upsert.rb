@@ -41,8 +41,8 @@ module LineMessaging
         token.expires_at > Time.now + REFRESH_WINDOW
       end
 
-      # Prevents concurrent threads from minting duplicate stateless tokens inside the refresh window.
-      # A failed mint keeps the stored token while it is still valid, unless the caller forced a refresh.
+      # Recheck under the slot lock so concurrent callers can share a fresh token.
+      # Forced refreshes always mint and never fall back to the rejected token.
       # @rbs (::String slot_key, force: bool) -> untyped
       def refresh_under_lock(slot_key, force:)
         self.class.slot_lock(slot_key).synchronize do

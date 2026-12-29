@@ -54,13 +54,15 @@ module LineMessaging
       throttled? && !quota_exceeded?
     end
 
-    # LINE returns 409 when a request with the same X-Line-Retry-Key was already accepted.
+    # On a keyed send, 409 means LINE already accepted that key. This check
+    # sees only the status, not the endpoint or the original request headers.
     # @rbs () -> bool
     def duplicate_retry_key?
       status == 409
     end
 
-    # LINE returns 403/404 when the bot was removed from a group/room or blocked by a user.
+    # For chat targets, 403/404 can indicate removal or blocking. These
+    # statuses also cover unrelated permission errors and missing resources.
     # @rbs () -> bool
     def target_unreachable?
       UNREACHABLE_STATUSES.include?(status)

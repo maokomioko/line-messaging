@@ -12,8 +12,9 @@ module LineMessaging
   RETRY_KEY_HEADER = 'X-Line-Retry-Key'.freeze #: ::String
   UUID_PATTERN = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i #: ::Regexp
 
-  # Writes are sent once; callers that need idempotent retries supply X-Line-Retry-Key on Push/Multicast/Broadcast.
-  # 429 is returned immediately so callers can tell per-second rate limits from monthly quota exhaustion.
+  # Transport retries are GET-only. Separately, dispatch can replay even a write
+  # once after a 401 and a successful stateless token refresh. Return 429 immediately
+  # so callers can distinguish rate limits from monthly quota exhaustion.
   RETRY_OPTIONS = {
     interval: 1.0,
     interval_randomness: 0.5,

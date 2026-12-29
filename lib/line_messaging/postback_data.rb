@@ -2,7 +2,8 @@ module LineMessaging
   module PostbackData
     MAX_BYTES = 300 #: ::Integer
 
-    # Encodes non-blank key/value pairs as URL form data and enforces LINE's 300-byte postback data limit.
+    # Skip nil and empty values, preserving false and whitespace. The 300-byte
+    # limit applies to the encoded form, including percent escapes.
     # @rbs (::Hash[::Symbol | ::String, untyped] params) -> ::String
     def self.encode(params)
       pairs = params.each_with_object([]) do |(key, value), acc|
@@ -21,7 +22,8 @@ module LineMessaging
       encoded
     end
 
-    # Safely decodes a URL form-encoded postback payload into a string-keyed Hash (or nil if blank/malformed).
+    # Return nil for blank input or a decoder error. Decoding is not validation:
+    # repeated keys keep their last value.
     # @rbs (::String? raw) -> ::Hash[::String, ::String]?
     def self.decode(raw)
       return if raw.blank?

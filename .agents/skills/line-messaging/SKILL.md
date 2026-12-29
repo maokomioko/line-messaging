@@ -33,9 +33,10 @@ notes endpoint-specific constraints; this file covers platform rules across oper
   monthly push message quota).
 - LINE **cannot edit a sent message in place**. Interactive buttons (`postback`, `datetimepicker`) stay clickable in
   history, so the host must handle postback payloads idempotently and reply with the updated receipt.
-- `Push`, `Multicast` and `Broadcast` accept `retry_key:` (UUID sent as `X-Line-Retry-Key`). Retrying the exact same
-  payload with the same UUID prevents duplicate delivery. HTTP `409 Conflict` means LINE **already accepted** an earlier
-  attempt with that retry key (`ApiError#duplicate_retry_key?` is true, and `unapplied?` / `delivery_unknown?` are false).
+- For `Push`, `Multicast` and `Broadcast`, pass `retry_key:` (UUID sent as `X-Line-Retry-Key`) on the first attempt.
+  Reuse that UUID, recipient and payload when retrying the same send. A 409 on a keyed retry means LINE **already
+  accepted** it, not that the recipient received it. Do not resend with a fresh UUID. `ApiError#duplicate_retry_key?`
+  checks only the status; `unapplied?` and `delivery_unknown?` both return false for any 409.
 - HTTP `429 Too Many Requests` is returned for both per-second rate limits (`ApiError#rate_limited?`) and monthly quota
   exhaustion (`"You have reached your monthly limit."`, `ApiError#quota_exceeded?`). The client returns `429`
   immediately. Network and 502/503/504 retries apply only to GETs, separate from the 401 recovery above.

@@ -54,7 +54,7 @@ module LineMessaging
         UI.wire_hash(**attrs, type: 'icon', url:)
       end
 
-      # Arranges Flex components in equal-width horizontal rows, padding an incomplete last row with fillers.
+      # Pad the last row with flex: 1 fillers. Items retain their own flex values.
       # @rbs (::Array[::Hash[::Symbol | ::String, untyped]] items, ?columns: ::Integer, ?spacing: ::String, **untyped attrs) -> ::Array[::Hash[::Symbol, untyped]]
       def self.grid(items, columns: 2, spacing: 'sm', **attrs)
         raise ArgumentError, 'columns: positive' unless columns.positive?

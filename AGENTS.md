@@ -12,7 +12,7 @@ limiter via `LineMessaging.configure`. `README.md` is the public guide and holds
 - `lib/line_messaging/client.rb` holds the wire API (`connection`, `do_request` for `api.line.me`, `do_data_request`
   for `api-data.line.me`, `last_request_id`, error classification); injected settings sit in `config.rb`.
 - `lib/line_messaging/operation.rb` is the monadic base: `#call` returns a `Dry::Monads::Result`, `#call!` raises on
-  failure.
+  failure or returns the `Success`. Use `#call!(...).value!` to unwrap it.
 - One operation per endpoint, `lib/line_messaging/<resource>/<action>.rb` (`LineMessaging::<Resource>::<Action>`).
 - `lib/line_messaging/ui/` holds thin, content-agnostic builders that return plain LINE wire-format hashes.
 - `sig/line_messaging.rbs` holds the public RBS signatures; keep them aligned with the inline `# @rbs` annotations.
@@ -53,14 +53,16 @@ limiter via `LineMessaging.configure`. `README.md` is the public guide and holds
 - Mirror the source tree: `spec/line_messaging/<resource>/<action>_spec.rb`.
 - Unit specs stub LINE with `stub_line` / `stub_line_data` and assert requests with `a_line_request` /
   `a_line_data_request`.
-- VCR cassettes use `allow_unused_http_interactions: false` and scrub `Authorization`, `client_secret`, `access_token`,
-  `X-Line-Signature`, and `userId` / sensitive identifiers before commit.
+- Keep live `LINE_CHANNEL_*` credentials out of offline specs; `spec_helper` reads them from the environment.
+  Keep `allow_unused_http_interactions: false`. Check cassettes for credentials, tokens, webhook URLs and
+  personal identifiers before committing. Scrub `X-Line-Signature` manually; the filters do not cover it.
 
 ## Commits & pull requests
 
-- Enforced by `.githooks/commit-msg`:
-  - **Subject only, no body, no tool attribution trailers:** `<type>: <area> - <lowercase summary>`
-  - Lowercase after `<type>: `, no trailing period, under ~50 characters.
-  - Allowed types: `feat`, `fix`, `hotfix`, `chore`, `refactor`, `misc`, `dev`, `docs`, `devops`.
+- **Subject only, no body or tool attribution trailers:** `<type>: <area> - <lowercase summary>`.
+  Aim for under 50 characters; the area is optional for repo-wide changes.
+- `.githooks/commit-msg` checks the type, rejects an initial uppercase letter after `<type>: `, a trailing
+  period and extra message lines. Allowed types: `feat`, `fix`, `hotfix`, `chore`, `refactor`, `misc`, `dev`,
+  `docs`, `devops`.
 - PR titles and bodies follow the `coexist` skill (github.com/Paul-Bob/coexist).
 - Ensure `bundle exec rake` passes before pushing.

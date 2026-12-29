@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Enforce the "<type>: <area> - <lowercase summary>" commit format.
+# Check a single typed subject. The area and subject length are conventions.
 # Message validation runs in commit-msg because the message does not exist at pre-commit time.
 
 msg_file="$1"
